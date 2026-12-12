@@ -140,11 +140,11 @@ function play(p,id){
  grid.style.gridTemplateColumns='repeat('+width+',var(--u))'
  const cells=Array.from({length:width*height},()=>box(grid,''))
  for(const i of p.blocked||[])cells[i].style.background='#506485'
- let word=words[0],pos=word.cells[0],scale=48,bad=[],notice=''
+ let word=words[0],pos=word.cells.find(i=>!state.values[i])??word.cells[0],scale=48,bad=[],notice=''
  const letters=new Map(),clues=new Map()
  for(const q of words){
   const b=button(cells[q.at],q.text,()=>{
-   word=q;pos=q.cells[0];notice='';paint(true)
+   word=q;pos=q.cells.find(i=>!state.values[i])??q.cells[0];notice='';paint(true)
    if(q.image)show(q.text,q.image)
   },'question')
   if(q.image)el(b,'img').src=q.image
@@ -238,7 +238,7 @@ function play(p,id){
    if(!state.fixed[pos])delete state.values[pos]
   }else{
    if(!state.fixed[pos])state.values[pos]=k
-   pos=path.slice(j+1).find(i=>!state.fixed[i])??pos
+   pos=path.slice(j+1).find(i=>!state.fixed[i]&&!state.values[i])??path.slice(0,j).find(i=>!state.fixed[i]&&!state.values[i])??pos
   }
   notice='';bad=[];save();paint(true)
  }
