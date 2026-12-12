@@ -6,8 +6,9 @@ let mazeMode='free',mazeLevel=1,mazeCompleted=Math.max(0,Math.min(100,Number(rea
 function read(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}
 function write(key,data){try{localStorage.setItem(key,JSON.stringify(data))}catch(e){}}
 function validBoard(b,n){return Array.isArray(b)&&b.length===n*n&&b.every(v=>Number.isSafeInteger(v)&&v>=-1&&(v===-1||v===0||(v&(v-1))===0))}
-function loadWallet(){const w=read(WALLET_KEY);if(w&&Number.isSafeInteger(w.balance)&&w.balance>=0)coins=w.balance;else{const old=read(LEGACY);coins=Number.isSafeInteger(old?.coins)&&old.coins>=0?old.coins:0;saveWallet()}}
-function saveWallet(){write(WALLET_KEY,{balance:coins})}
+const testWallet=new URLSearchParams(location.search).get('test')==='1';
+function loadWallet(){if(testWallet){coins=Number.MAX_SAFE_INTEGER;return;}const w=read(WALLET_KEY);if(w&&Number.isSafeInteger(w.balance)&&w.balance>=0)coins=w.balance;else{const old=read(LEGACY);coins=Number.isSafeInteger(old?.coins)&&old.coins>=0?old.coins:0;saveWallet()}}
+function saveWallet(){if(testWallet)return;write(WALLET_KEY,{balance:coins})}
 function save(){write(KEY,{size,mode,mazeMode,mazeLevel,board,score,won,keepPlaying,over,ended,moves,elapsed:timeNow(),startedAt:startedAt?Date.now():null,undoState})}
 function saveStats(){write(STATS_KEY,stats)}
 function timeNow(){return elapsed+(startedAt?(Date.now()-startedAt)/1000:0)}
@@ -40,7 +41,7 @@ function render(){loadWallet();
  board.forEach(v=>{const c=document.createElement('div');c.className='cell'+(v===-1?' maze-wall':v?' tile':'');c.setAttribute('role','gridcell');c.setAttribute('aria-label',v===-1?'стена':v?String(v):'пусто');if(v>0){c.dataset.value=v;c.textContent=v}grid.append(c)});
  $('score').textContent=score;$('best').textContent=stats.bestBySize[size]||score;$('moves').textContent=moves;
  $('timer').textContent=clock(mode==='classic'?timeNow():remaining());$('size').value=String(size);$('mode').value=mode;syncMaze();
- document.querySelectorAll('[data-wallet-balance]').forEach(el=>el.textContent=coins);
+ document.querySelectorAll('[data-wallet-balance]').forEach(el=>el.textContent=testWallet?'∞':coins);
  $('undo').disabled=!undoState||coins<UNDO_COST||animating||ended;$('undo').textContent='↶ Отмена · 1 ◉';
  const mazeWin=mazeMode==='levels'&&won;const show=ended||mazeWin||(won&&!keepPlaying&&mode==='classic');
  $('overlay').classList.toggle('hidden',!show);
