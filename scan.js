@@ -143,12 +143,41 @@ function play(p,id){
  let word=words[0],pos=word.cells[0],scale=48,bad=[],notice=''
  const letters=new Map(),clues=new Map()
  for(const q of words){
-  const b=button(cells[q.at],q.arrow+' '+q.text,()=>{
+  const b=button(cells[q.at],q.text,()=>{
    word=q;pos=q.cells[0];notice='';paint(true)
    if(q.image)show(q.text,q.image)
   },'question')
   if(q.image)el(b,'img').src=q.image
   b.title=q.text;clues.set(q,b)
+ }
+ // Draw direction at the entry to the answer, independently of clue text.
+ const ns='http://www.w3.org/2000/svg'
+ const overlay=document.createElementNS(ns,'svg')
+ overlay.setAttribute('viewBox','0 0 '+width*100+' '+height*100)
+ overlay.setAttribute('aria-hidden','true')
+ overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2'
+ grid.style.position='relative'
+ grid.style.width='max-content'
+ grid.append(overlay)
+ const xy=i=>[i%width*100+50,Math.floor(i/width)*100+50]
+ for(const q of words){
+  const [x,y]=xy(q.cells[0]),[a,b]=xy(q.at)
+  const [nx,ny]=q.cells.length>1?xy(q.cells[1]):[x+(x-a),y+(y-b)]
+  const dx=Math.sign(nx-x),dy=Math.sign(ny-y)
+  const ex=x-dx*25,ey=y-dy*25
+  const sx=x-Math.sign(x-a)*55,sy=y-Math.sign(y-b)*55
+  const bx=ex-dx*19,by=ey-dy*19
+  const path=document.createElementNS(ns,'path')
+  const straight=(a===x&&dx===0)||(b===y&&dy===0)
+  const start=straight?[x-dx*55,y-dy*55]:[sx,sy]
+  const corner=dx?[bx,start[1]]:[start[0],by]
+  path.setAttribute('d','M '+start.join(' ')+' L '+corner.join(' ')+' L '+ex+' '+ey+' M '+(bx-dy*8)+' '+(by+dx*8)+' L '+ex+' '+ey+' L '+(bx+dy*8)+' '+(by-dx*8))
+  path.setAttribute('fill','none')
+  path.setAttribute('stroke','currentColor')
+  path.setAttribute('stroke-width','3.5')
+  path.setAttribute('stroke-linecap','round')
+  path.setAttribute('stroke-linejoin','round')
+  overlay.append(path)
  }
  function choose(i){
   const options=words.filter(q=>q.cells.includes(i))
@@ -190,7 +219,7 @@ function play(p,id){
    b.className=[word.cells.includes(i)?'word':'',i===pos?'current':'',bad.includes(i)?'wrong':'',state.fixed[i]?'given':''].join(' ')
   }
   for(const [q,b] of clues)b.classList.toggle('current',word===q)
-  prompt.textContent=notice||word.arrow+' '+word.text+' ('+word.cells.length+')'
+  prompt.textContent=notice||word.text+' ('+word.cells.length+')'
   check.textContent=state.done?'Решён':'Проверить · '+state.percent+'%'
   check.disabled=state.done
   if(scroll)letters.get(pos).scrollIntoView({block:'nearest',inline:'nearest'})
