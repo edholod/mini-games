@@ -1,6 +1,7 @@
 import {validate} from './validate.js'
 const root=document.querySelector('#scan'),home=document.querySelector('#home')
 const wallet='mini-games-wallet-v1',prefix='scan:v1:'
+const testWallet=new URLSearchParams(location.search).get('test')==='1'
 let stop=()=>{},generation=0,rows=[],page=0,filters={},loaded=false
 function el(parent,tag,text='',cls=''){
  const e=document.createElement(tag)
@@ -17,7 +18,7 @@ function heading(title,back){
  const bar=box(root,'line')
  button(bar,'‹ Назад',back).id='scanBack'
  el(bar,'strong',title)
- const n=el(bar,'span',JSON.parse(localStorage.getItem(wallet)||'{}').balance||0)
+ const n=el(bar,'span',testWallet?'∞':(JSON.parse(localStorage.getItem(wallet)||'{}').balance||0))
  n.dataset.walletBalance=''
  n.title='Монеты'
  return bar
@@ -271,7 +272,7 @@ function play(p,id){
   const fingerprint=cost+':'+path.join(',')+':'+path.map(i=>state.values[i]||'_').join('')
   const paid=!reveal&&state.history.includes(fingerprint)
   const w=JSON.parse(localStorage.getItem(wallet)||'{}')
-  if(!paid&&(!Number.isSafeInteger(w.balance)||w.balance<cost))return show('Недостаточно монет')
+  if(!testWallet&&!paid&&(!Number.isSafeInteger(w.balance)||w.balance<cost))return show('Недостаточно монет')
   const previous=JSON.stringify(state)
   try{
    bad=[];notice=''
@@ -284,7 +285,7 @@ function play(p,id){
    }
    if(!paid)state.history.push(fingerprint)
    save();paint()
-   if(!paid){
+   if(!paid&&!testWallet){
     w.balance-=cost
     localStorage.setItem(wallet,JSON.stringify(w))
     document.querySelectorAll('[data-wallet-balance]').forEach(n=>n.textContent=w.balance)
