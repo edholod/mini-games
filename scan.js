@@ -150,34 +150,33 @@ function play(p,id){
   if(q.image)el(b,'img').src=q.image
   b.title=q.text;clues.set(q,b)
  }
- // Draw direction at the entry to the answer, independently of clue text.
+ // Draw arrows in the first answer cell, starting at its clue-facing edge.
  const ns='http://www.w3.org/2000/svg'
- const overlay=document.createElementNS(ns,'svg')
- overlay.setAttribute('viewBox','0 0 '+width*100+' '+height*100)
- overlay.setAttribute('aria-hidden','true')
- overlay.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2'
- grid.style.position='relative'
- grid.style.width='max-content'
- grid.append(overlay)
- const xy=i=>[i%width*100+50,Math.floor(i/width)*100+50]
  for(const q of words){
-  const [x,y]=xy(q.cells[0]),[a,b]=xy(q.at)
-  const [nx,ny]=q.cells.length>1?xy(q.cells[1]):[x+(x-a),y+(y-b)]
-  const dx=Math.sign(nx-x),dy=Math.sign(ny-y)
-  const ex=x-dx*25,ey=y-dy*25
-  const sx=x-Math.sign(x-a)*55,sy=y-Math.sign(y-b)*55
-  const bx=ex-dx*19,by=ey-dy*19
+  const first=q.cells[0],x=first%width,y=Math.floor(first/width)
+  const ax=q.at%width,ay=Math.floor(q.at/width)
+  const next=q.cells[1]??first
+  let dx=Math.sign(next%width-x),dy=Math.sign(Math.floor(next/width)-y)
+  if(!dx&&!dy){dx=Math.sign(x-ax);dy=Math.sign(y-ay)}
+  const ix=Math.sign(x-ax),iy=Math.sign(y-ay)
+  const svg=document.createElementNS(ns,'svg')
+  svg.setAttribute('viewBox','0 0 100 100')
+  svg.setAttribute('aria-hidden','true')
+  svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;color:#23486c'
+  cells[first].style.position='relative'
+  const straight=ix===dx&&iy===dy
+  const sx=ix?50-ix*49:dy?25:50
+  const sy=iy?50-iy*49:dx?25:50
+  const cx=straight?sx+dx*8:ix?50:25
+  const cy=straight?sy+dy*8:iy?50:25
+  const ex=cx+dx*19,ey=cy+dy*19
   const path=document.createElementNS(ns,'path')
-  const straight=(a===x&&dx===0)||(b===y&&dy===0)
-  const start=straight?[x-dx*55,y-dy*55]:[sx,sy]
-  const corner=dx?[bx,start[1]]:[start[0],by]
-  path.setAttribute('d','M '+start.join(' ')+' L '+corner.join(' ')+' L '+ex+' '+ey+' M '+(bx-dy*8)+' '+(by+dx*8)+' L '+ex+' '+ey+' L '+(bx+dy*8)+' '+(by-dx*8))
+  path.setAttribute('d',`M ${sx} ${sy} L ${cx} ${cy} L ${ex} ${ey} M ${ex-dx*8-dy*5} ${ey-dy*8+dx*5} L ${ex} ${ey} L ${ex-dx*8+dy*5} ${ey-dy*8-dx*5}`)
   path.setAttribute('fill','none')
   path.setAttribute('stroke','currentColor')
-  path.setAttribute('stroke-width','3.5')
-  path.setAttribute('stroke-linecap','round')
+  path.setAttribute('stroke-width','3')
   path.setAttribute('stroke-linejoin','round')
-  overlay.append(path)
+  svg.append(path);cells[first].append(svg)
  }
  function choose(i){
   const options=words.filter(q=>q.cells.includes(i))
