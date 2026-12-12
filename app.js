@@ -35,7 +35,7 @@ function updateAchievements(){let changed=false;const tile=Math.max(0,...board);
 }
 function finish(reason){if(ended)return;elapsed=timeNow();startedAt=null;ended=true;over=reason==='blocked';stats.completed++;updateAchievements();save();render()}
 function tick(){if(startedAt&&!ended){$('timer').textContent=clock(mode==='classic'?timeNow():remaining());if(mode!=='classic'&&remaining()<=0)finish('time')}requestAnimationFrame(tick)}
-function render(){
+function render(){loadWallet();
  const grid=$('board');grid.style.setProperty('--size',size);grid.dataset.size=size;grid.replaceChildren();
  board.forEach(v=>{const c=document.createElement('div');c.className='cell'+(v===-1?' maze-wall':v?' tile':'');c.setAttribute('role','gridcell');c.setAttribute('aria-label',v===-1?'стена':v?String(v):'пусто');if(v>0){c.dataset.value=v;c.textContent=v}grid.append(c)});
  $('score').textContent=score;$('best').textContent=stats.bestBySize[size]||score;$('moves').textContent=moves;
@@ -53,7 +53,7 @@ function render(){
  for(const [key,label] of [['moves100','100 ходов'],['score10000','10 000 очков']]){const e=document.createElement('span');const got=stats.achievements.includes(key);e.className='achievement'+(got?' earned':'');e.textContent=(got?'★ ':'☆ ')+label;$('achievements').append(e)}
 }
 function canMove(){if(board.includes(0))return true;for(let r=0;r<size;r++)for(let c=0;c<size;c++){const v=board[r*size+c];if(v<=0)continue;if(c<size-1&&board[r*size+c+1]===v)return true;if(r<size-1&&board[(r+1)*size+c]===v)return true}return false}
-function undoMove(){if(animating||ended||!undoState)return;if(coins<UNDO_COST)return;const p=undoState;board=p.board.slice();score=p.score;won=p.won;keepPlaying=p.keepPlaying;over=p.over;moves=p.moves;/* Undo restores the board, not elapsed match time. */coins--;saveWallet();undoState=null;save();render()}
+function undoMove(){loadWallet();if(animating||ended||!undoState)return;if(coins<UNDO_COST)return;const p=undoState;board=p.board.slice();score=p.score;won=p.won;keepPlaying=p.keepPlaying;over=p.over;moves=p.moves;/* Undo restores the board, not elapsed match time. */coins--;saveWallet();undoState=null;save();render()}
 function move(dir){
  if(animating||ended||over||(won&&(mazeMode==='levels'||(!keepPlaying&&mode==='classic'))))return;
  if(mode!=='classic'&&remaining()<=0){finish('time');return}
